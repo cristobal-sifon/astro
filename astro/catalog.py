@@ -130,6 +130,7 @@ class SourceCatalog(Table):
         facecolors="none",
         names=None,
         names_kwargs=None,
+        mask=None,
         **kwargs,
     ):
         """
@@ -146,10 +147,13 @@ class SourceCatalog(Table):
         names : ``str``
             name of a column, which must be present in the table, shown next to each
             ellipse in the plot
-        kwargs : ``dict``, optional
-            passed to ``matplotlib.collections.PatchCollection``
         names_kwargs : ``dict``, optional
             passed to ``ax.annotate`` if ``names`` is provided
+        mask : np.ndarray, optional
+            Boolean array with one entry per source. Only sources with a True
+            entry are drawn and labeled. By default, all sources are shown.
+        kwargs : ``dict``, optional
+            passed to ``matplotlib.collections.PatchCollection``
         """
         if ax is None:
             ax = plt.gca()
@@ -163,6 +167,7 @@ class SourceCatalog(Table):
                 size=size,
                 edgecolors=edgecolors,
                 facecolors=facecolors,
+                mask=mask,
                 **kwargs,
             )
         )
@@ -174,7 +179,8 @@ class SourceCatalog(Table):
                 names_kwargs["color"] = edgecolors
             if frame == "WORLD" and "transform" not in names_kwargs:
                 names_kwargs["transform"] = ax.get_transform("world")
-            for name, x, y in self.iterrows(names, f"X_{frame}", f"Y_{frame}"):
+            sources = self if mask is None else self[mask]
+            for name, x, y in sources.iterrows(names, f"X_{frame}", f"Y_{frame}"):
                 ax.annotate(name, xy=(x, y), **names_kwargs)
         return ax
 
